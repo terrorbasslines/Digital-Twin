@@ -5,3 +5,9 @@ __pycache__/
 *.pyc
 ai-service/venv/
 ai-service/.env
+# server runtime
+.venv/
+ai-service/faces/
+tmp_uploads/
+metaroom.db
+
