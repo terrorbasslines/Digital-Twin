@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MetaRoom - Status</title>
+  <link rel="stylesheet" href="/css/global.css">
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav-logo">
+      <div class="logo-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L2 7l10 5 10-5-10-5z" fill="url(#stg1)"/>
+          <path d="M2 17l10 5 10-5" stroke="url(#stg2)" stroke-width="2" fill="none"/>
+          <path d="M2 12l10 5 10-5" stroke="url(#stg2)" stroke-width="2" fill="none"/>
+          <defs>
+            <linearGradient id="stg1" x1="2" y1="2" x2="22" y2="12"><stop stop-color="#a855f7"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
+            <linearGradient id="stg2" x1="2" y1="12" x2="22" y2="22"><stop stop-color="#a855f7"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span>MetaRoom</span>
+    </div>
+    <div class="nav-menu">
+      <a href="/dashboard" class="nav-link">Dashboard</a>
+      <a href="/sessions" class="nav-link">Sessions</a>
+      <a href="/avatars" class="nav-link">AI Avatars</a>
+    </div>
+    <div class="nav-right">
+      <span class="user-pill" id="user-display"></span>
+    </div>
+  </nav>
+
+  <main class="page-content">
+    <section class="page-header">
+      <div>
+        <h1>System Status</h1>
+        <p class="page-header-sub">Ollama, AI Service, TTS and STT status</p>
+      </div>
+      <button class="btn-big-accent" id="btn-refresh">Refresh</button>
+    </section>
+
+    <section class="dash-stats" id="status-cards" style="margin-top:24px">
+      <div class="stat-card">
+        <div class="stat-icon si-purple">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        </div>
+        <div>
+          <div class="stat-num" id="s-llm">...</div>
+          <div class="stat-label">Ollama LLM</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon si-blue">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/></svg>
+        </div>
+        <div>
+          <div class="stat-num" id="s-tts">...</div>
+          <div class="stat-label">ElevenLabs TTS</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon si-green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <div>
+          <div class="stat-num" id="s-stt">...</div>
+          <div class="stat-label">Speech-to-Text</div>
+        </div>
+      </div>
+    </section>
+
+    <section style="margin-top:32px">
+      <h2>Ollama Details</h2>
+      <div id="ollama-details" class="stat-card" style="margin-top:12px;display:block;width:100%">
+        <p style="color:var(--text2)">Loading...</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    async function loadStatus() {
+      try {
+        const res = await fetch('/api/ai/status');
+        const data = await res.json();
+
+        document.getElementById('s-llm').textContent = data.services.llm ? 'Online' : 'Offline';
+        document.getElementById('s-llm').style.color = data.services.llm ? '#22c55e' : '#ef4444';
+
+        document.getElementById('s-tts').textContent = data.services.tts ? 'Online' : 'Offline';
+        document.getElementById('s-tts').style.color = data.services.tts ? '#22c55e' : '#ef4444';
+
+        document.getElementById('s-stt').textContent = data.services.stt ? 'Online' : 'Browser API';
+        document.getElementById('s-stt').style.color = '#22c55e';
+
+        const ollama = data.ollama || {};
+        const details = document.getElementById('ollama-details');
+
+        if (ollama.running) {
+          const models = (ollama.models_available || []).map(m => {
+            const sizeGB = (m.size / (1024*1024*1024)).toFixed(1);
+            return `<tr><td style="padding:6px 16px 6px 0;font-weight:600">${m.name}</td><td style="padding:6px 16px;color:var(--text2)">${sizeGB} GB</td><td style="padding:6px 0;color:var(--text2)">${m.modified ? new Date(m.modified).toLocaleDateString() : ''}</td></tr>`;
+          }).join('');
+
+          details.innerHTML = `
+            <div style="margin-bottom:12px">
+              <span style="color:#22c55e;font-weight:600">Ollama is running</span>
+              <span style="color:var(--text2);margin-left:12px">Active model: <strong style="color:var(--text1)">${ollama.model}</strong></span>
+            </div>
+            <table style="width:100%">
+              <tr style="color:var(--text2);font-size:0.85rem"><th style="text-align:left;padding-bottom:8px">Model</th><th style="text-align:left;padding-bottom:8px">Size</th><th style="text-align:left;padding-bottom:8px">Modified</th></tr>
+              ${models || '<tr><td colspan="3" style="color:var(--text2)">No models found</td></tr>'}
+            </table>
+          `;
+        } else {
+          details.innerHTML = '<p style="color:#ef4444;font-weight:600">Ollama is not running. Start it with: <code>ollama serve</code></p>';
+        }
+      } catch (e) {
+        document.getElementById('s-llm').textContent = 'Error';
+        document.getElementById('s-llm').style.color = '#ef4444';
+        document.getElementById('ollama-details').innerHTML = '<p style="color:#ef4444">Could not reach AI service. Make sure Python AI service is running.</p>';
+      }
+    }
+
+    document.getElementById('btn-refresh').addEventListener('click', loadStatus);
+    loadStatus();
+  </script>
+</body>
+</html>

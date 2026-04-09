@@ -1,0 +1,8 @@
+flask
+flask-cors
+requests
+python-dotenv
+opencv-python
+ultralytics
+mediapipe
+websockets

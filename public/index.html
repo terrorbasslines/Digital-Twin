@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MetaRoom Meeting</title>
+  <link rel="stylesheet" href="/css/global.css">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="nav">
+    <div class="nav-logo">
+      <div class="logo-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L2 7l10 5 10-5-10-5z" fill="url(#lg1)"/>
+          <path d="M2 17l10 5 10-5" stroke="url(#lg2)" stroke-width="2" fill="none"/>
+          <path d="M2 12l10 5 10-5" stroke="url(#lg2)" stroke-width="2" fill="none"/>
+          <defs>
+            <linearGradient id="lg1" x1="2" y1="2" x2="22" y2="12"><stop stop-color="#9333ea"/><stop offset="1" stop-color="#4f8cff"/></linearGradient>
+            <linearGradient id="lg2" x1="2" y1="12" x2="22" y2="22"><stop stop-color="#9333ea"/><stop offset="1" stop-color="#4f8cff"/></linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span>MetaRoom</span>
+    </div>
+    <div class="nav-center">
+      <a href="#features">Features</a>
+      <a href="#preview-section">Preview</a>
+      <a href="#about">About</a>
+    </div>
+    <div class="nav-right">
+      <button class="nav-btn-ghost" id="nav-login-btn">Log in</button>
+      <button class="nav-btn-accent" id="nav-signup-btn">Sign up</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      <span>Next-gen virtual meeting platform</span>
+    </div>
+
+    <h1 class="hero-title">
+      Meet inside your<br><span class="gtext">MetaRoom</span>
+    </h1>
+    <p class="hero-sub">
+      Never miss a meeting, idea or connection.<br>
+      3D virtual rooms with video calls and AI avatars.
+    </p>
+
+    <div class="hero-buttons">
+      <button class="btn-big-accent" id="hero-signup-btn">Get started</button>
+      <button class="btn-big-outline" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">Learn more</button>
+    </div>
+
+    <div class="hero-canvas-wrap">
+      <div class="hero-glow"></div>
+      <div class="hero-canvas-inner">
+        <canvas id="preview-canvas"></canvas>
+      </div>
+      <div class="hero-canvas-fade"></div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="features" id="features">
+    <h2 class="section-title">Everything you need for <span class="gtext">immersive</span> meetings</h2>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon fi-purple">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        </div>
+        <h3>HD Video Calls</h3>
+        <p>Crystal clear WebRTC video, audio and screen sharing with ultra-low latency.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon fi-blue">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+        </div>
+        <h3>3D Meta Rooms</h3>
+        <p>Walk through immersive virtual meeting rooms. Explore and feel truly present.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon fi-green">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <h3>AI Avatars</h3>
+        <p>Can't attend? Your AI avatar takes your place and responds naturally.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon fi-pink">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h3>Secure & Private</h3>
+        <p>Peer-to-peer connections. No data stored on third-party servers.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Preview -->
+  <section class="preview-section" id="preview-section">
+    <h2 class="section-title">Step inside the <span class="gtext">room</span></h2>
+    <p class="section-sub">Rotate the 3D room above with your mouse. This is where your meetings happen.</p>
+  </section>
+
+  <!-- About -->
+  <section class="about" id="about">
+    <div class="about-inner">
+      <h2>Built for the future of work</h2>
+      <p>MetaRoom combines real-time video communication with immersive 3D environments and intelligent AI avatars. Whether you're in a classroom, boardroom, or home office — step inside your meetings.</p>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <span class="footer-logo">MetaRoom</span>
+    <span class="footer-text">Bachelor Thesis Project &middot; 2026</span>
+  </footer>
+
+  <!-- Auth Modal -->
+  <div id="auth-modal" class="modal hidden">
+    <div class="modal-overlay" id="modal-overlay"></div>
+    <div class="modal-box">
+      <button class="modal-x" id="auth-close-btn">&times;</button>
+      <h2 id="auth-title">Log in</h2>
+      <p class="modal-sub" id="auth-subtitle">Welcome back to MetaRoom</p>
+      <form id="auth-form">
+        <input type="text" id="auth-username" placeholder="Username" class="hidden">
+        <input type="email" id="auth-email" placeholder="Email address" required>
+        <input type="password" id="auth-password" placeholder="Password" required>
+        <button type="submit" class="btn-submit" id="auth-submit">Log in</button>
+      </form>
+      <p class="auth-switch">
+        <span id="auth-switch-text">Don't have an account?</span>
+        <a href="#" id="auth-switch-link">Sign up</a>
+      </p>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="/js/landing.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(py -m pip install elevenlabs)",
+      "Bash(py -c \"from dotenv import load_dotenv; from pathlib import Path; load_dotenv\\(Path\\(''.''\\)/''.env''\\); import os; key=os.getenv\\(''ELEVENLABS_API_KEY'',''''\\); print\\(f''Key length: {len\\(key\\)}''\\); print\\(f''Key starts: {key[:10]}...''\\)\")",
+      "Bash(py -c \"from tts import ElevenLabsTTS; t = ElevenLabsTTS\\(api_key=''ae01f59dd067a6a6d5820c8539f3cb575088d6fb6c1ad44cabe22bd2fd2e3470''\\); print\\(''Available:'', t.is_available\\(\\)\\); print\\(''Client:'', t.client\\)\")",
+      "Bash(py -c \":*)",
+      "Bash(py -m pip install faster-whisper)",
+      "Bash(find /c/Users/Peter/Desktop/Bakalarka_claude/public -type f -name *.gltf -o -name *.glb -o -name *.obj)",
+      "Bash(npm list:*)",
+      "Bash(node -e \"const sharp = require\\(''sharp''\\); console.log\\(''sharp available''\\);\")",
+      "Bash(node scripts/fix-avatar.js)",
+      "Bash(ls \"C:\\\\Users\\\\Peter\\\\Desktop\\\\Bakalarka_claude\\\\public\\\\models/peter/\"*.glb)",
+      "Bash(ls \"C:\\\\Users\\\\Peter\\\\Desktop\\\\Bakalarka_claude\\\\public\\\\models/\"*.glb)",
+      "Read(//c/Users/Peter/Desktop/**)",
+      "Bash(pandoc \"Laboratory_of_Hybrid_Communication_Technical_overview_UPDATED.docx\" -o /tmp/lab_doc.md)",
+      "Read(//tmp/**)",
+      "Bash(python3 -c \":*)",
+      "Bash(python -c \":*)",
+      "Bash(node -e \":*)",
+      "Bash(pip install:*)",
+      "Bash(python -m pip install opencv-python ultralytics websockets)",
+      "Bash(python -m pip install face_recognition)",
+      "Bash(pip list:*)",
+      "Bash(where python:*)",
+      "Bash(where pip:*)",
+      "Bash(python -m pip --version)",
+      "Bash(python -m pip install deepface)",
+      "Bash(python -m pip install insightface onnxruntime)",
+      "Bash(python -m pip install onnxruntime)",
+      "Bash(python -m pip install mediapipe)",
+      "Bash(node -e \"require\\(''./server/routes/camera''\\); console.log\\(''OK''\\)\")",
+      "Bash(find C:/Users/Peter/Desktop/Bakalarka_claude/server/db -type f -name *.js -o -name *.json -o -name *.sqlite -o -name *.db)",
+      "Bash(grep -r \"sqlite\\\\|sql\\\\.js\\\\|database\\\\|db\\\\|Database\" C:/Users/Peter/Desktop/Bakalarka_claude/server --include=*.js --include=*.json)",
+      "WebFetch(domain:lhc.mmclab.eu)",
+      "Bash(python -c ':*)",
+      "Bash(python ai-service/convert_splat.py)"
+    ]
+  }
+}

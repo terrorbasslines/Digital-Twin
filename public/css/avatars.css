@@ -1,0 +1,126 @@
+/* ============================================
+   MetaRoom – AI Avatars page
+   Purple gradient background, card grid
+   ============================================ */
+
+.avatars-page {
+  min-height: calc(100vh - 60px);
+  background: linear-gradient(135deg, #1a0533 0%, #2d1059 30%, #1e0a3c 60%, #12062a 100%);
+  padding: 40px 40px 60px;
+}
+
+.avatars-title {
+  text-align: center;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  color: var(--text);
+  margin-bottom: 40px;
+}
+
+/* Section */
+.avatar-section {
+  max-width: 1100px;
+  margin: 0 auto 44px;
+}
+
+.avatar-section-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 20px;
+  padding-left: 4px;
+}
+
+/* Grid */
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+/* Card */
+.avatar-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(168, 85, 247, 0.25);
+  border-radius: 16px;
+  padding: 24px 20px 20px;
+  text-align: center;
+  transition: all 0.25s;
+  backdrop-filter: blur(8px);
+}
+
+.avatar-card:hover {
+  border-color: rgba(168, 85, 247, 0.5);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(168, 85, 247, 0.15);
+}
+
+/* Avatar image */
+.avatar-img-wrap {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 16px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid rgba(168, 85, 247, 0.35);
+  box-shadow: 0 4px 20px rgba(168, 85, 247, 0.2);
+}
+
+.avatar-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Text */
+.avatar-card h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.avatar-role {
+  font-size: 13px;
+  color: var(--text2);
+  margin-bottom: 16px;
+}
+
+/* Call button */
+.avatar-call-btn {
+  width: 100%;
+  padding: 10px 0;
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 12px rgba(139, 92, 246, 0.3);
+}
+
+.avatar-call-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 20px rgba(139, 92, 246, 0.45);
+  opacity: 0.95;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .avatar-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 500px) {
+  .avatar-grid {
+    grid-template-columns: 1fr;
+  }
+  .avatars-page {
+    padding: 24px 16px 40px;
+  }
+}

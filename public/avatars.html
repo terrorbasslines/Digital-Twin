@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MetaRoom - AI Avatars</title>
+  <link rel="stylesheet" href="/css/global.css">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="nav">
+    <div class="nav-logo">
+      <div class="logo-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L2 7l10 5 10-5-10-5z" fill="url(#ag1)"/>
+          <path d="M2 17l10 5 10-5" stroke="url(#ag2)" stroke-width="2" fill="none"/>
+          <path d="M2 12l10 5 10-5" stroke="url(#ag2)" stroke-width="2" fill="none"/>
+          <defs>
+            <linearGradient id="ag1" x1="2" y1="2" x2="22" y2="12"><stop stop-color="#a855f7"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
+            <linearGradient id="ag2" x1="2" y1="12" x2="22" y2="22"><stop stop-color="#a855f7"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span>MetaRoom</span>
+    </div>
+    <div class="nav-menu">
+      <a href="/dashboard" class="nav-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Dashboard
+      </a>
+      <a href="/sessions" class="nav-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        Sessions
+      </a>
+      <a href="/avatars" class="nav-link active">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        AI Avatars
+      </a>
+    </div>
+    <div class="nav-right">
+      <span class="user-pill" id="user-display"></span>
+      <button class="nav-btn-ghost" id="btn-logout">Log out</button>
+    </div>
+  </nav>
+
+  <!-- Main content -->
+  <main class="avatars-page">
+    <h1 class="avatars-title">AI Avatars</h1>
+
+    <!-- Študenti section -->
+    <section class="avatar-section">
+      <h2 class="avatar-section-title">Študenti</h2>
+      <div class="avatar-grid">
+
+        <div class="avatar-card">
+          <div class="avatar-img-wrap">
+            <img src="/images/avatars/peter.jpg" alt="Peter">
+          </div>
+          <h3>Peter</h3>
+          <p class="avatar-role">Študent - AI</p>
+          <a class="avatar-call-btn" href="/call?name=Peter&img=/images/avatars/peter.jpg">Call</a>
+        </div>
+
+        <div class="avatar-card">
+          <div class="avatar-img-wrap">
+            <img src="/images/avatars/stano.jpg" alt="Stano">
+          </div>
+          <h3>Stano</h3>
+          <p class="avatar-role">Študent - Prezident</p>
+          <a class="avatar-call-btn" href="/call?name=Stano&img=/images/avatars/stano.jpg">Call</a>
+        </div>
+
+        <div class="avatar-card">
+          <div class="avatar-img-wrap">
+            <img src="/images/avatars/dominik.jpg" alt="Dominik">
+          </div>
+          <h3>Dominik</h3>
+          <p class="avatar-role">Študent - Stranka</p>
+          <a class="avatar-call-btn" href="/call?name=Dominik&img=/images/avatars/dominik.jpg">Call</a>
+        </div>
+
+        <div class="avatar-card">
+          <div class="avatar-img-wrap">
+            <img src="/images/avatars/buky.jpg" alt="Buky">
+          </div>
+          <h3>Buky</h3>
+          <p class="avatar-role">Študent - Ofinka</p>
+          <a class="avatar-call-btn" href="/call?name=Buky&img=/images/avatars/buky.jpg">Call</a>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Učitelia section -->
+    <section class="avatar-section">
+      <h2 class="avatar-section-title">Učitelia</h2>
+      <div class="avatar-grid">
+
+        <div class="avatar-card">
+          <div class="avatar-img-wrap">
+            <img src="/images/avatars/rozinaj.jpg" alt="Mr. Rozinaj">
+          </div>
+          <h3>Mr. Rozinaj</h3>
+          <p class="avatar-role">Profesor - Vedúci projektu</p>
+          <a class="avatar-call-btn" href="/call?name=Mr.%20Rozinaj&img=/images/avatars/rozinaj.jpg">Call</a>
+        </div>
+
+        <div class="avatar-card">
+          <div class="avatar-img-wrap">
+            <img src="/images/avatars/vanco.jpg" alt="Mr. Vančo">
+          </div>
+          <h3>Mr. Vančo</h3>
+          <p class="avatar-role">Učiteľ - Podpora</p>
+          <a class="avatar-call-btn" href="/call?name=Mr.%20Van%C4%8Do&img=/images/avatars/vanco.jpg">Call</a>
+        </div>
+
+        <div class="avatar-card">
+          <div class="avatar-img-wrap">
+            <img src="/images/avatars/vargic.jpg" alt="Mr. Vargic">
+          </div>
+          <h3>Mr. Vargic</h3>
+          <p class="avatar-role">Učiteľ - Podpora</p>
+          <a class="avatar-call-btn" href="/call?name=Mr.%20Vargic&img=/images/avatars/vargic.jpg">Call</a>
+        </div>
+
+      </div>
+    </section>
+    <!-- Face Registration Section -->
+    <section class="avatar-section" style="margin-top:40px; border-top:1px solid var(--border); padding-top:32px;">
+      <h2 class="avatar-section-title">Face Registration for Camera Detection</h2>
+      <p style="color:var(--text2); margin-bottom:20px; font-size:14px;">Upload face photos so the camera can recognize you and spawn your 3D avatar automatically.</p>
+
+      <div class="face-upload-area">
+        <div class="face-upload-card">
+          <div class="face-upload-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </div>
+          <h3>Upload Face Photos</h3>
+          <p>Upload 2-3 clear photos of your face for better recognition accuracy</p>
+          <input type="file" id="face-upload" accept="image/*" multiple hidden>
+          <button class="btn-big-accent" id="btn-face-upload" style="margin-top:12px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Choose Photos
+          </button>
+        </div>
+
+        <div class="face-registered-list" id="face-list">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div id="face-upload-status" style="margin-top:12px; font-size:13px; color:var(--text2);"></div>
+    </section>
+
+    <!-- Avatar Model Upload Section -->
+    <section class="avatar-section" style="margin-top:40px; border-top:1px solid var(--border); padding-top:32px;">
+      <h2 class="avatar-section-title">3D Avatar Model</h2>
+      <p style="color:var(--text2); margin-bottom:20px; font-size:14px;">Upload your .glb avatar model. This is the 3D model others will see in the metaroom when you walk around.</p>
+
+      <div class="face-upload-area">
+        <div class="face-upload-card" id="avatar-upload-card">
+          <div class="face-upload-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 002 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0022 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          </div>
+          <h3>Upload .glb Model</h3>
+          <p>Supported format: .glb (binary GLTF)</p>
+          <input type="file" id="avatar-model-upload" accept=".glb,.gltf" hidden>
+          <button class="btn-big-accent" id="btn-avatar-upload" style="margin-top:12px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Choose Model
+          </button>
+        </div>
+
+        <div id="avatar-model-info" style="display:flex; flex-direction:column; justify-content:center; gap:12px;">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div id="avatar-upload-status" style="margin-top:12px; font-size:13px; color:var(--text2);"></div>
+    </section>
+  </main>
+
+  <script type="module" src="/js/avatars.js"></script>
+</body>
+</html>

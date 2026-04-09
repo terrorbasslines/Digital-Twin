@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MetaRoom - 3D Scan</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0f0f1a;
+      overflow: hidden;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    #room-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* HUD overlay */
+    #hud {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #top-bar {
+      position: absolute;
+      top: 16px; left: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: all;
+    }
+
+    .back-btn {
+      background: rgba(15,15,26,0.8);
+      border: 1px solid rgba(79,140,255,0.3);
+      color: #e8e8f0;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+      backdrop-filter: blur(6px);
+      transition: border-color 0.2s;
+    }
+    .back-btn:hover { border-color: rgba(79,140,255,0.8); }
+
+    #room-title {
+      background: rgba(15,15,26,0.7);
+      border: 1px solid rgba(79,140,255,0.2);
+      color: #e8e8f0;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      backdrop-filter: blur(6px);
+    }
+
+    #controls-hint {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15,15,26,0.75);
+      border: 1px solid rgba(79,140,255,0.2);
+      color: #8888a0;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 12px;
+      backdrop-filter: blur(6px);
+      letter-spacing: 0.5px;
+    }
+
+    /* Loading screen */
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: #0f0f1a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      gap: 16px;
+    }
+
+    #loading h2 {
+      color: #e8e8f0;
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: 2px;
+    }
+
+    #loading-progress {
+      color: #8888a0;
+      font-size: 13px;
+    }
+
+    .loader-bar {
+      width: 200px;
+      height: 3px;
+      background: rgba(79,140,255,0.15);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .loader-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4f8cff, #a855f7);
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.3s;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loading">
+    <h2>LOADING 3D SCAN</h2>
+    <div class="loader-bar"><div class="loader-fill" id="loader-fill"></div></div>
+    <span id="loading-progress">Preparing...</span>
+  </div>
+
+  <canvas id="room-canvas"></canvas>
+
+  <div id="hud">
+    <div id="top-bar">
+      <a href="/sessions" class="back-btn">← Back</a>
+      <span id="room-title">3D Scan Room</span>
+    </div>
+    <div id="controls-hint">WASD — Walk &nbsp;|&nbsp; Mouse — Look around &nbsp;|&nbsp; Click to capture mouse &nbsp;|&nbsp; ESC to release</div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="/js/scanRoom.js"></script>
+</body>
+</html>
