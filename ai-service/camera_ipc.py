@@ -1,10 +1,38 @@
 """
-Camera detection service — IPC version.
-Communicates with Node.js parent process via stdout (JSON lines).
-Receives RTSP URL as command line argument.
+MetaRoom camera detection service — multi-camera edition.
 
-Usage: python camera_ipc.py <rtsp_url>
-  or:  python camera_ipc.py test   (for webcam/simulation test)
+Reads frames from up to 3 RTSP IP cameras (or test simulation), detects
+people with YOLOv8, identifies them via MediaPipe face embeddings against
+registered users in ai-service/faces/<username>/, and emits JSON presence
+updates to stdout. The Node.js parent process consumes these updates and
+broadcasts them over WebSocket to all clients in the metaroom.
+
+Multi-camera support:
+  - Pass 1–3 RTSP URLs as positional arguments.
+  - Each camera has an optional zone config in camera_zones.json that maps
+    camera pixel space to a sub-region of the room (useful when cameras cover
+    different parts of the room). If no config exists, every camera defaults
+    to the full room (0..ROOM_WIDTH × 0..ROOM_DEPTH).
+  - Detections from all cameras are deduplicated (same person seen by two
+    cameras at similar room coordinates → one avatar) before tracking.
+
+Lifecycle:
+  - Spawned by server/ws/socketServer.js (startCamera) with 1–3 URL args.
+  - Auto-restarted by the parent on crash (exponential backoff) when
+    CAMERA_AUTO_RESTART=true in .env.
+  - Killed cleanly when the parent server shuts down (SIGTERM).
+
+Output JSON (one line per message on stdout):
+  {"type": "status",   "message": "..."}
+  {"type": "presence", "persons": [
+       {"trackId": "t_...", "username": "peter",     "x": 3.2, "z": 2.1, "isRegistered": true},
+       {"trackId": "t_...", "username": "anonymous", "x": 5.0, "z": 4.5, "isRegistered": false}
+  ]}
+
+CLI usage:
+  python3 camera_ipc.py test                           # simulation, no camera
+  python3 camera_ipc.py rtsp://user:pass@192.168.68.52:2020/onvif/stream1
+  python3 camera_ipc.py rtsp://...52.../stream1 rtsp://...55.../stream1 rtsp://...61.../stream1
 """
 
 import sys
@@ -18,32 +46,52 @@ import cv2
 
 from pathlib import Path
 
-# Suppress ultralytics output
 os.environ['YOLO_VERBOSE'] = 'false'
 
 import mediapipe as mp
 from ultralytics import YOLO
 
 # ── Config ──
-FACES_DIR = Path(__file__).parent / "faces"
+FACES_DIR          = Path(__file__).parent / "faces"
+CAMERA_ZONES_FILE  = Path(__file__).parent / "camera_zones.json"
 FACES_DIR.mkdir(exist_ok=True)
-DETECTION_INTERVAL = 0.5
-FACE_MATCH_THRESHOLD = 0.55
-PERSON_TIMEOUT = 5.0
-ROOM_WIDTH = 10.0
-ROOM_DEPTH = 7.0
+
+DETECTION_INTERVAL  = 0.5    # seconds between detection cycles
+FACE_MATCH_THRESHOLD = 0.55  # cosine similarity threshold for face recognition
+PERSON_TIMEOUT      = 5.0    # seconds before a lost track is removed
+ROOM_WIDTH          = 10.0   # camera coordinate space width
+ROOM_DEPTH          = 7.0    # camera coordinate space depth
+CROSSCAM_DEDUP_DIST = 0.8    # metres — same person in two cameras if closer than this
+ANONYMOUS_USERNAME  = "anonymous"
 
 
 def send_msg(msg):
-    """Send JSON message to Node.js via stdout."""
     print(json.dumps(msg), flush=True)
-
 
 def send_status(text):
     send_msg({"type": "status", "message": text})
 
 
-# ── Face Database ──
+# ── Camera zone config ──────────────────────────────────────────────────────
+# Maps each camera's pixel space to a sub-region of the room.
+# Defaults to the full room if camera_zones.json is absent or has fewer entries.
+
+DEFAULT_ZONE = {"x_min": 0, "x_max": ROOM_WIDTH, "z_min": 0, "z_max": ROOM_DEPTH}
+
+def load_camera_zones(n_cameras):
+    if CAMERA_ZONES_FILE.exists():
+        try:
+            with open(CAMERA_ZONES_FILE) as f:
+                zones = json.load(f)
+            while len(zones) < n_cameras:
+                zones.append(DEFAULT_ZONE.copy())
+            return zones[:n_cameras]
+        except Exception as e:
+            send_status(f"Warning: could not read camera_zones.json ({e}), using defaults")
+    return [DEFAULT_ZONE.copy() for _ in range(n_cameras)]
+
+
+# ── Face Database ──────────────────────────────────────────────────────────
 class FaceDB:
     def __init__(self):
         self.embeddings = {}
@@ -60,12 +108,9 @@ class FaceDB:
         results = self.mp_face_mesh.process(rgb)
         if not results.multi_face_landmarks:
             return None
-        landmarks = results.multi_face_landmarks[0]
-        coords = []
-        for lm in landmarks.landmark:
-            coords.extend([lm.x, lm.y, lm.z])
-        vec = np.array(coords, dtype=np.float32)
-        vec = vec / (np.linalg.norm(vec) + 1e-8)
+        lms = results.multi_face_landmarks[0]
+        vec = np.array([v for lm in lms.landmark for v in (lm.x, lm.y, lm.z)], dtype=np.float32)
+        vec /= (np.linalg.norm(vec) + 1e-8)
         return vec
 
     def _detect_face(self, img):
@@ -74,12 +119,12 @@ class FaceDB:
         if not results.detections:
             return None
         det = results.detections[0]
-        bbox = det.location_data.relative_bounding_box
+        bb = det.location_data.relative_bounding_box
         h, w = img.shape[:2]
-        x1 = max(0, int(bbox.xmin * w))
-        y1 = max(0, int(bbox.ymin * h))
-        x2 = min(w, int((bbox.xmin + bbox.width) * w))
-        y2 = min(h, int((bbox.ymin + bbox.height) * h))
+        x1 = max(0, int(bb.xmin * w))
+        y1 = max(0, int(bb.ymin * h))
+        x2 = min(w, int((bb.xmin + bb.width) * w))
+        y2 = min(h, int((bb.ymin + bb.height) * h))
         if x2 - x1 < 20 or y2 - y1 < 20:
             return None
         return img[y1:y2, x1:x2]
@@ -88,15 +133,11 @@ class FaceDB:
         img = cv2.imread(str(image_path))
         if img is None:
             return False
-        face = self._detect_face(img)
-        if face is None:
-            face = img
+        face = self._detect_face(img) or img
         emb = self._get_embedding(face)
         if emb is None:
             return False
-        if username not in self.embeddings:
-            self.embeddings[username] = []
-        self.embeddings[username].append(emb)
+        self.embeddings.setdefault(username, []).append(emb)
         return True
 
     def load_all(self):
@@ -109,7 +150,7 @@ class FaceDB:
             for img_file in user_dir.iterdir():
                 if img_file.suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp'):
                     self.register(username, img_file)
-        send_status(f"Loaded {len(self.embeddings)} registered faces")
+        send_status(f"Loaded {len(self.embeddings)} registered face(s)")
 
     def identify(self, face_img):
         emb = self._get_embedding(face_img)
@@ -127,13 +168,14 @@ class FaceDB:
         return None, best_score
 
 
-# ── Camera Stream (threaded) ──
+# ── Threaded camera stream ─────────────────────────────────────────────────
 class CameraStream:
-    def __init__(self, source):
-        self.source = source
-        self.frame = None
-        self.running = False
-        self.lock = threading.Lock()
+    def __init__(self, source, cam_index=0):
+        self.source    = source
+        self.cam_index = cam_index
+        self.frame     = None
+        self.running   = False
+        self.lock      = threading.Lock()
 
     def start(self):
         self.running = True
@@ -143,14 +185,14 @@ class CameraStream:
         cap = cv2.VideoCapture(self.source)
         cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         if not cap.isOpened():
-            send_status(f"ERROR: Cannot open stream: {self.source}")
+            send_status(f"ERROR: Cannot open camera {self.cam_index + 1}: {self.source}")
             self.running = False
             return
-        send_status("Camera stream connected")
+        send_status(f"Camera {self.cam_index + 1} connected")
         while self.running:
             ret, frame = cap.read()
             if not ret:
-                send_status("Stream lost, reconnecting...")
+                send_status(f"Camera {self.cam_index + 1}: stream lost, reconnecting...")
                 cap.release()
                 time.sleep(2)
                 cap = cv2.VideoCapture(self.source)
@@ -167,163 +209,218 @@ class CameraStream:
         self.running = False
 
 
-# ── Person Tracker ──
+# ── Person Tracker (multi-camera aware) ───────────────────────────────────
 class PersonTracker:
     def __init__(self):
         self.tracked = {}
-        self.next_unknown = 1
 
-    def pixel_to_room(self, cx, cy, fw, fh):
-        return round((cx / fw) * ROOM_WIDTH, 2), round((cy / fh) * ROOM_DEPTH, 2)
+    @staticmethod
+    def _room_coords(cx, cy, fw, fh, zone):
+        rx = zone['x_min'] + (cx / fw) * (zone['x_max'] - zone['x_min'])
+        rz = zone['z_min'] + (cy / fh) * (zone['z_max'] - zone['z_min'])
+        return round(rx, 2), round(rz, 2)
 
-    def update(self, detections, frame, face_db):
-        now = time.time()
-        fh, fw = frame.shape[:2]
-        matched = set()
-
-        for (x1, y1, x2, y2, conf) in detections:
-            cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
-            rx, rz = self.pixel_to_room(cx, cy, fw, fh)
-
-            best_id, best_dist = None, 999
-            for tid, info in self.tracked.items():
-                if tid in matched:
-                    continue
-                d = ((info['x'] - rx)**2 + (info['z'] - rz)**2)**0.5
-                if d < best_dist and d < 2.0:
-                    best_dist, best_id = d, tid
-
-            if best_id:
-                self.tracked[best_id]['x'] = rx
-                self.tracked[best_id]['z'] = rz
-                self.tracked[best_id]['last_seen'] = now
-                matched.add(best_id)
-            else:
-                face_crop = self._face_crop(frame, x1, y1, x2, y2)
-                username = None
-                if face_crop is not None:
-                    username, _ = face_db.identify(face_crop)
-                if not username:
-                    username = f"unknown_{self.next_unknown}"
-                    self.next_unknown += 1
-
-                tid = f"t_{int(now*1000)}"
-                self.tracked[tid] = {
-                    'username': username, 'x': rx, 'z': rz,
-                    'last_seen': now, 'isRegistered': not username.startswith('unknown_')
-                }
-                matched.add(tid)
-
-        expired = [t for t, i in self.tracked.items() if now - i['last_seen'] > PERSON_TIMEOUT]
-        for t in expired:
-            del self.tracked[t]
-
-        return self.tracked
-
-    def _face_crop(self, frame, x1, y1, x2, y2):
+    @staticmethod
+    def _face_crop(frame, x1, y1, x2, y2):
         fy2 = int(y1 + (y2 - y1) * 0.4)
         crop = frame[int(y1):fy2, int(x1):int(x2)]
         if crop.shape[0] < 30 or crop.shape[1] < 30:
             return None
         return crop
 
+    def update_multi(self, camera_data, face_db):
+        """
+        camera_data: list of (detections, frame, zone) — one entry per camera.
+          detections: [(x1, y1, x2, y2, conf), ...]  pixel coordinates
+          frame:      the camera frame (for face cropping)
+          zone:       {"x_min","x_max","z_min","z_max"}
+        """
+        now = time.time()
 
-# ── Simulation mode (no camera needed) ──
+        # 1. Convert every detection to room coords and attach its frame.
+        all_dets = []
+        for (detections, frame, zone) in camera_data:
+            if frame is None:
+                continue
+            fh, fw = frame.shape[:2]
+            for (x1, y1, x2, y2, conf) in detections:
+                cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+                rx, rz = self._room_coords(cx, cy, fw, fh, zone)
+                all_dets.append((x1, y1, x2, y2, conf, rx, rz, frame))
+
+        # 2. Cross-camera deduplication: if two detections are within
+        #    CROSSCAM_DEDUP_DIST metres, keep the one with higher confidence.
+        used = set()
+        deduped = []
+        for i, di in enumerate(all_dets):
+            if i in used:
+                continue
+            best = di
+            for j in range(i + 1, len(all_dets)):
+                if j in used:
+                    continue
+                dj = all_dets[j]
+                dist = math.hypot(di[5] - dj[5], di[6] - dj[6])
+                if dist < CROSSCAM_DEDUP_DIST:
+                    used.add(j)
+                    if dj[4] > best[4]:
+                        best = dj
+            deduped.append(best)
+            used.add(i)
+
+        # 3. Match deduplicated detections to existing tracks (or create new).
+        matched = set()
+        for (x1, y1, x2, y2, conf, rx, rz, frame) in deduped:
+            best_id, best_dist = None, 999.0
+            for tid, info in self.tracked.items():
+                if tid in matched:
+                    continue
+                d = math.hypot(info['x'] - rx, info['z'] - rz)
+                if d < best_dist and d < 2.0:
+                    best_dist, best_id = d, tid
+
+            if best_id:
+                track = self.tracked[best_id]
+                track['x'] = rx
+                track['z'] = rz
+                track['last_seen'] = now
+                if not track['isRegistered']:
+                    crop = self._face_crop(frame, x1, y1, x2, y2)
+                    if crop is not None:
+                        username, _ = face_db.identify(crop)
+                        if username:
+                            track['username'] = username
+                            track['isRegistered'] = True
+                matched.add(best_id)
+            else:
+                crop = self._face_crop(frame, x1, y1, x2, y2)
+                username = None
+                if crop is not None:
+                    username, _ = face_db.identify(crop)
+                is_registered = bool(username)
+                tid = f"t_{int(now * 1000)}_{len(self.tracked)}"
+                self.tracked[tid] = {
+                    'username':     username or ANONYMOUS_USERNAME,
+                    'x':            rx,
+                    'z':            rz,
+                    'last_seen':    now,
+                    'isRegistered': is_registered,
+                }
+                matched.add(tid)
+
+        # 4. Remove stale tracks.
+        for t in [t for t, i in self.tracked.items() if now - i['last_seen'] > PERSON_TIMEOUT]:
+            del self.tracked[t]
+
+        return self.tracked
+
+    def update(self, detections, frame, face_db):
+        """Single-camera convenience wrapper."""
+        return self.update_multi([(detections, frame, DEFAULT_ZONE)], face_db)
+
+
+# ── Simulation mode ────────────────────────────────────────────────────────
 def run_simulation():
     send_status("Running in SIMULATION mode (no camera)")
     SIM_PERSONS = [
-        {"trackId": "sim_peter", "username": "peter", "isRegistered": True,
+        {"trackId": "sim_peter",  "username": "peter",          "isRegistered": True,
          "bx": 3.0, "bz": 3.5, "rx": 2.0, "rz": 1.5, "speed": 0.3},
-        {"trackId": "sim_unknown1", "username": "unknown_1", "isRegistered": False,
+        {"trackId": "sim_anon_a", "username": ANONYMOUS_USERNAME, "isRegistered": False,
          "bx": 7.0, "bz": 4.0, "rx": 1.5, "rz": 1.0, "speed": 0.5},
-        {"trackId": "sim_unknown2", "username": "unknown_2", "isRegistered": False,
+        {"trackId": "sim_anon_b", "username": ANONYMOUS_USERNAME, "isRegistered": False,
          "bx": 5.0, "bz": 2.0, "rx": 1.0, "rz": 2.0, "speed": 0.2},
     ]
     t = 0
     while True:
         persons = []
         for p in SIM_PERSONS:
-            x = p["bx"] + math.sin(t * p["speed"]) * p["rx"]
-            z = p["bz"] + math.cos(t * p["speed"] * 0.7) * p["rz"]
-            x = max(0.5, min(9.5, x))
-            z = max(0.5, min(6.5, z))
+            x = max(0.5, min(9.5, p["bx"] + math.sin(t * p["speed"]) * p["rx"]))
+            z = max(0.5, min(6.5, p["bz"] + math.cos(t * p["speed"] * 0.7) * p["rz"]))
             persons.append({
                 "trackId": p["trackId"], "username": p["username"],
                 "x": round(x, 2), "z": round(z, 2), "isRegistered": p["isRegistered"]
             })
         send_msg({"type": "presence", "persons": persons})
         t += 0.5
-        time.sleep(0.5)
+        time.sleep(DETECTION_INTERVAL)
 
 
-# ── Real camera mode ──
-def run_camera(rtsp_url):
+# ── Real camera mode (1–3 cameras) ────────────────────────────────────────
+def run_cameras(rtsp_urls):
     face_db = FaceDB()
     face_db.load_all()
 
-    send_status("Loading YOLOv8...")
+    send_status("Loading YOLOv8n...")
     yolo = YOLO("yolov8n.pt")
 
-    send_status(f"Connecting to {rtsp_url}")
-    camera = CameraStream(rtsp_url)
-    camera.start()
+    zones = load_camera_zones(len(rtsp_urls))
 
-    # Wait for first frame
+    cameras = []
+    for i, url in enumerate(rtsp_urls):
+        send_status(f"Connecting to camera {i + 1}/{len(rtsp_urls)}: {url}")
+        cam = CameraStream(url, cam_index=i)
+        cam.start()
+        cameras.append((cam, zones[i]))
+
+    # Wait up to 15 s for at least one camera to deliver a frame.
+    send_status("Waiting for first frame...")
     for _ in range(30):
-        if camera.get_frame() is not None:
+        if any(cam.get_frame() is not None for cam, _ in cameras):
             break
         time.sleep(0.5)
-
-    if camera.get_frame() is None:
-        send_status("ERROR: No frames from camera")
+    else:
+        send_status("ERROR: No frames received from any camera")
         return
 
-    send_status("Camera running, detecting persons...")
+    send_status(f"Detection running — {len(rtsp_urls)} camera(s) active")
     tracker = PersonTracker()
 
     try:
         while True:
-            frame = camera.get_frame()
-            if frame is None:
-                time.sleep(0.1)
-                continue
+            camera_data = []
+            for (cam, zone) in cameras:
+                frame = cam.get_frame()
+                if frame is None:
+                    continue
+                results = yolo(frame, classes=[0], conf=0.5, verbose=False)
+                detections = [
+                    (x1, y1, x2, y2, float(box.conf[0]))
+                    for r in results
+                    for box in r.boxes
+                    for x1, y1, x2, y2 in [box.xyxy[0].tolist()]
+                ]
+                camera_data.append((detections, frame, zone))
 
-            results = yolo(frame, classes=[0], conf=0.5, verbose=False)
-            detections = []
-            for r in results:
-                for box in r.boxes:
-                    x1, y1, x2, y2 = box.xyxy[0].tolist()
-                    detections.append((x1, y1, x2, y2, float(box.conf[0])))
+            tracked = tracker.update_multi(camera_data, face_db)
 
-            tracked = tracker.update(detections, frame, face_db)
-
-            persons = []
-            for tid, info in tracked.items():
-                persons.append({
-                    "trackId": tid,
-                    "username": info['username'],
-                    "x": info['x'],
-                    "z": info['z'],
-                    "isRegistered": info['isRegistered']
-                })
-
+            persons = [
+                {
+                    "trackId":      tid,
+                    "username":     info['username'],
+                    "x":            info['x'],
+                    "z":            info['z'],
+                    "isRegistered": info['isRegistered'],
+                }
+                for tid, info in tracked.items()
+            ]
             send_msg({"type": "presence", "persons": persons})
             time.sleep(DETECTION_INTERVAL)
 
     except KeyboardInterrupt:
         pass
     finally:
-        camera.stop()
+        for cam, _ in cameras:
+            cam.stop()
 
 
-# ── Entry point ──
+# ── Entry point ────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        send_status("Usage: python camera_ipc.py <rtsp_url|test>")
+        send_status("Usage: python camera_ipc.py <rtsp_url1> [rtsp_url2] [rtsp_url3] | test")
         sys.exit(1)
 
-    arg = sys.argv[1]
-    if arg.lower() == 'test':
+    args = sys.argv[1:]
+    if len(args) == 1 and args[0].lower() == 'test':
         run_simulation()
     else:
-        run_camera(arg)
+        run_cameras(args)

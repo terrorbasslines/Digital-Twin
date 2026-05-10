@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MetaRoom - Status</title>
-  <link rel="stylesheet" href="/css/global.css">
+  <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
 
@@ -42,39 +42,39 @@
       <button class="btn-big-accent" id="btn-refresh">Refresh</button>
     </section>
 
-    <section class="dash-stats" id="status-cards" style="margin-top:24px">
-      <div class="stat-card">
-        <div class="stat-icon si-purple">
+    <section class="info-grid" id="status-cards" style="margin-top:24px">
+      <div class="info-card">
+        <div class="info-card-icon ic-purple">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
         </div>
         <div>
-          <div class="stat-num" id="s-llm">...</div>
-          <div class="stat-label">Ollama LLM</div>
+          <div class="info-card-value" id="s-llm">...</div>
+          <div class="info-card-label">Ollama LLM</div>
         </div>
       </div>
-      <div class="stat-card">
-        <div class="stat-icon si-blue">
+      <div class="info-card">
+        <div class="info-card-icon ic-blue">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/></svg>
         </div>
         <div>
-          <div class="stat-num" id="s-tts">...</div>
-          <div class="stat-label">ElevenLabs TTS</div>
+          <div class="info-card-value" id="s-tts">...</div>
+          <div class="info-card-label">ElevenLabs TTS</div>
         </div>
       </div>
-      <div class="stat-card">
-        <div class="stat-icon si-green">
+      <div class="info-card">
+        <div class="info-card-icon ic-green">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         </div>
         <div>
-          <div class="stat-num" id="s-stt">...</div>
-          <div class="stat-label">Speech-to-Text</div>
+          <div class="info-card-value" id="s-stt">...</div>
+          <div class="info-card-label">Speech-to-Text</div>
         </div>
       </div>
     </section>
 
     <section style="margin-top:32px">
       <h2>Ollama Details</h2>
-      <div id="ollama-details" class="stat-card" style="margin-top:12px;display:block;width:100%">
+      <div id="ollama-details" class="info-card" style="margin-top:12px;display:block;width:100%">
         <p style="color:var(--text2)">Loading...</p>
       </div>
     </section>

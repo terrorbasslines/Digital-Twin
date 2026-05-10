@@ -1,28 +1,34 @@
 {
   "name": "metaroom-platform",
   "version": "1.0.0",
-  "description": "Video call platform with 3D meta room and AI avatars",
+  "description": "Hybrid communication platform with 3D digital twin, AI avatars, and camera-based presence detection",
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "setup-db": "node server/db/setup.js",
-    "ai-service": "cd ai-service && python main.py"
+    "ai-service": "cd ai-service && python3 main.py",
+    "pm2:start": "pm2 start scripts/ecosystem.config.js",
+    "pm2:stop": "pm2 stop scripts/ecosystem.config.js",
+    "pm2:restart": "pm2 restart scripts/ecosystem.config.js",
+    "pm2:logs": "pm2 logs",
+    "pm2:status": "pm2 status"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "dependencies": {
-    "@mkkellogg/gaussian-splats-3d": "^0.4.4",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
     "jsonwebtoken": "^9.0.2",
-    "mammoth": "^1.12.0",
     "multer": "^2.1.1",
     "sql.js": "^1.10.0",
     "uuid": "^9.0.0",
     "ws": "^8.16.0"
   },
   "devDependencies": {
-    "sharp": "^0.34.5"
+    "@mkkellogg/gaussian-splats-3d": "^0.4.4"
   }
 }

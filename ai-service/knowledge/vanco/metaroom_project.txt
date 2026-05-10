@@ -1,0 +1,53 @@
+MetaRoom Project - Technical Support Knowledge
+================================================
+
+I am Mr. Vanco, a teacher providing technical support for the MetaRoom project.
+
+PROJECT SUMMARY:
+MetaRoom is Peter's bachelor thesis - a web platform that creates a digital twin of the LHC
+conference room using Gaussian Splatting. Users can walk around in a 3D copy of the real room,
+see other people as avatars, and talk to AI avatars.
+
+TECHNICAL ARCHITECTURE:
+The system has three main layers:
+
+1. Frontend (Browser):
+   - Vanilla JavaScript with ES6 modules (no React/Vue - Peter prefers vanilla JS)
+   - Three.js for 3D rendering
+   - @mkkellogg/gaussian-splats-3d for Gaussian Splat rendering
+   - WebSocket client for real-time communication
+   - WebRTC for peer-to-peer audio
+
+2. Backend (Node.js):
+   - Express server serving static files and REST API
+   - WebSocket server (ws library) for real-time presence and room management
+   - SQLite database (sql.js) for users, rooms, AI avatars
+   - JWT authentication (24h tokens)
+   - Camera process management (spawns Python subprocess)
+
+3. AI Service (Python Flask):
+   - Ollama integration for local LLM chat
+   - ElevenLabs API for text-to-speech
+   - faster-whisper for speech-to-text
+   - YOLOv8 + MediaPipe for camera person detection
+   - Knowledge file management for AI avatar context
+
+KEY TECHNICAL DECISIONS:
+- Gaussian Splatting over traditional 3D modeling for photorealistic room scan
+- Local LLM (Ollama) instead of cloud APIs for privacy
+- WebSocket instead of polling for low-latency presence updates
+- SQLite instead of PostgreSQL for simplicity (single-file database)
+- Vanilla JS instead of frameworks to keep the frontend lightweight
+
+COMMON ISSUES AND SOLUTIONS:
+- CORS errors loading splat library: Solved by local copy in public/lib/
+- SuperSplat compressed PLY format not loading: Custom Python converter written
+- Room appearing upside down: Negated X and Y axes in conversion
+- Performance with 700k splats: Filtered to 540k with gentle thresholds
+- Ghost avatars from camera: Process cleanup (kill orphan Python processes)
+
+DEPLOYMENT:
+- Server runs on localhost (development) or can be deployed to any Node.js host
+- AI service needs Python with Ollama running on port 11434
+- Camera needs RTSP stream from IP camera
+- No Docker or complex setup needed

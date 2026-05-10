@@ -3,7 +3,7 @@ const express = require('express');
 const http = require('http');
 const path = require('path');
 const cors = require('cors');
-const { setupWebSocket, getRoomUsers, getCameraStatus, startCamera, stopCamera, LIVE_ROOM_ID } = require('./ws/socketServer');
+const { setupWebSocket, getRoomUsers, getCameraStatus, startCamera, stopCamera, initAutoCamera, LIVE_ROOM_ID } = require('./ws/socketServer');
 const authRoutes = require('./routes/auth');
 const roomRoutes = require('./routes/rooms');
 const aiRoutes = require('./routes/ai');
@@ -47,15 +47,6 @@ app.get('/call', (req, res) => {
 
 app.get('/status', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'status.html'));
-});
-
-app.get('/room/:id', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'public', 'room.html'));
-});
-
-// Serve live room page
-app.get('/live', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'public', 'room.html'));
 });
 
 // Serve 3D scan room
@@ -104,8 +95,21 @@ const PORT = process.env.PORT || 3000;
 initDB().then(() => {
   server.listen(PORT, () => {
     console.log(`MetaRoom server running on http://localhost:${PORT}`);
+    // Auto-start camera detection if CAMERA_RTSP_URL is set
+    initAutoCamera();
   });
 }).catch(err => {
   console.error('Failed to initialize database:', err);
   process.exit(1);
 });
+
+// Graceful shutdown — stop camera child process before exit
+function gracefulShutdown(signal) {
+  console.log(`\n[server] Received ${signal}, shutting down...`);
+  stopCamera();
+  server.close(() => process.exit(0));
+  // Force exit after 5s if server doesn't close
+  setTimeout(() => process.exit(1), 5000).unref();
+}
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));

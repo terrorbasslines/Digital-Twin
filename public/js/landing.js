@@ -1,5 +1,4 @@
 import { AuthManager } from './auth.js';
-import { RoomPreview } from './roomPreview.js';
 
 class LandingPage {
   constructor() {
@@ -14,10 +13,6 @@ class LandingPage {
       window.location.href = '/dashboard';
       return;
     }
-
-    // Init 3D preview
-    const canvas = document.getElementById('preview-canvas');
-    if (canvas) new RoomPreview(canvas);
 
     this.setupAuth();
   }
@@ -41,7 +36,6 @@ class LandingPage {
     // Buttons
     document.getElementById('nav-login-btn').addEventListener('click', () => show('login'));
     document.getElementById('nav-signup-btn').addEventListener('click', () => show('register'));
-    document.getElementById('hero-signup-btn').addEventListener('click', () => show('register'));
     document.getElementById('auth-close-btn').addEventListener('click', hide);
     document.getElementById('modal-overlay').addEventListener('click', hide);
 

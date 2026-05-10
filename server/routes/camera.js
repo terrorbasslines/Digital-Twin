@@ -2,9 +2,10 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const { verifyToken } = require('../middleware/auth');
+const { authenticateToken } = require('../middleware/auth');
 
 const router = express.Router();
+const authMiddleware = authenticateToken;
 
 // Face photos storage directory (inside ai-service/faces/{username}/)
 const FACES_BASE = path.join(__dirname, '..', '..', 'ai-service', 'faces');
@@ -42,21 +43,6 @@ const upload = multer({
     }
   }
 });
-
-// Auth middleware
-function authMiddleware(req, res, next) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'No token provided' });
-  }
-  const token = authHeader.split(' ')[1];
-  const user = verifyToken(token);
-  if (!user) {
-    return res.status(401).json({ error: 'Invalid token' });
-  }
-  req.user = user;
-  next();
-}
 
 // Upload face photos
 router.post('/face-upload', authMiddleware, upload.array('photos', 10), (req, res) => {

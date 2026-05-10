@@ -1,0 +1,73 @@
+MetaRoom Project - Complete Technical Knowledge
+================================================
+
+MetaRoom is a web platform I (Peter) built as my bachelor thesis project at UMIKT.
+The thesis title is: "Hybridna komunikacia s AI avatarmi v prostredi digitalneho dvojcata konferencnej miestnosti"
+(Hybrid communication with AI avatars in a digital twin environment of a conference room)
+
+WHAT METAROOM IS:
+MetaRoom creates a digital twin of the LHC conference room at our university. It's a 3D copy of the real room
+that you can walk through in your browser. When people are physically in the room, the camera detects them and
+shows their avatars in the 3D space. Remote participants can also join and walk around as avatars.
+There are also AI avatars (like me!) that can have conversations based on knowledge we were given.
+
+TECH STACK:
+- Backend: Node.js with Express, WebSocket (ws library), SQLite (sql.js)
+- Frontend: Vanilla JavaScript (ES6 modules), Three.js for 3D rendering, HTML/CSS
+- AI Service: Python Flask microservice with Ollama (local LLM), ElevenLabs TTS, faster-whisper STT
+- Camera: YOLOv8 for person detection, MediaPipe for face recognition
+- 3D Room: Gaussian Splatting - 540,000 splats rendered via @mkkellogg/gaussian-splats-3d
+
+HOW THE 3D ROOM SCAN WORKS:
+The conference room was scanned using SuperSplat (Gaussian Splatting tool). The scan was originally 700,000
+Gaussian splats in a compressed PLY format. I wrote a Python script (convert_splat.py) that:
+1. Extracts the base64 data from the SuperSplat HTML viewer
+2. Decompresses the proprietary chunk-based format (2,735 chunks, bit-packed vertices)
+3. Fixes coordinate system (negate X and Y axes)
+4. Filters out transparent, oversized, and outlier splats
+5. Exports to standard .splat binary format
+Result: 540,000 splats, 16.5 MB file that loads in 3-8 seconds in the browser.
+
+HOW MULTIPLAYER WORKS:
+- Users connect via WebSocket to the server
+- They join the "live-metaroom" room
+- Position updates sent 20 times/second via avatar-update messages
+- Server merges browser positions with camera-detected persons
+- Presence broadcast to all participants max 10 times/second
+- Avatars are GLB 3D models loaded for registered users, or default capsule shapes
+
+HOW CAMERA DETECTION WORKS:
+- IP camera sends RTSP stream
+- YOLOv8 detects person bounding boxes
+- MediaPipe extracts face embeddings for identification
+- Recognized users get their real username, unknown get "unknown_X"
+- Positions mapped from image coordinates to room coordinates (0-10m x 0-7m)
+- Data sent to Node.js via stdout JSON pipe
+
+HOW AI AVATARS WORK:
+- Each avatar has a persona (name, role, personality, speaking style) stored in persona.json
+- Knowledge files (txt, json, md) can be uploaded and are injected into the LLM system prompt
+- Chat goes: user message -> build system prompt with persona + knowledge -> Ollama LLM -> ElevenLabs TTS -> audio response
+- Supports both text and voice input (Whisper STT for voice)
+- Maximum 256 tokens per response for voice mode (brevity)
+
+THE TEAM:
+Students: Peter (AI/developer), Stano (President), Buky (Admin/Ofinka), Dominik (Social/Stranka)
+Teachers: Mr. Rozinaj (Project Supervisor/Professor), Mr. Vanco (Technical Support), Mr. Vargic (Code Quality)
+
+KEY FEATURES:
+1. Walk through a photorealistic 3D scan of the real conference room
+2. See other people as avatars (both remote users and camera-detected persons)
+3. Talk to AI avatars that know about the project and their roles
+4. Upload knowledge files to make AI avatars smarter
+5. Voice chat with speech-to-text and text-to-speech
+6. Real-time presence system merging camera + browser sources
+
+THE CONFERENCE ROOM:
+The room is the LHC conference room. It has:
+- A big oval conference table with chairs around it
+- A wooden slat wall with 3 monitors
+- A gaming chair area with a big TV
+- A couch, whiteboard/projector screen, bookshelf
+- A sink area and door
+- The room scan captures all of this in photorealistic quality

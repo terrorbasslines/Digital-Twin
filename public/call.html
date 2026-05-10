@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MetaRoom - Avatar Call</title>
-  <link rel="stylesheet" href="/css/global.css">
+  <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
 
@@ -61,32 +61,11 @@
       <!-- Video area -->
       <div class="call-video-area">
         <div class="call-video-main">
-          <div class="call-avatar-placeholder" id="avatar-display">
-            <img id="avatar-face" src="/models/peter/MID_MI_Face_Skin_Baked_LOD1_0_Face_BaseColor.png" alt="Avatar">
-          </div>
+          <canvas id="avatar-canvas" class="avatar-canvas-3d"></canvas>
           <div class="call-name-tag">
             <span class="status-dot" id="call-status-dot"></span>
             <span id="call-avatar-name">Select an avatar</span>
           </div>
-          <div class="call-self-video">
-            <video id="self-video" autoplay muted playsinline></video>
-          </div>
-        </div>
-
-        <!-- Controls -->
-        <div class="call-controls">
-          <button class="call-ctrl-btn ctrl-start" id="btn-start" title="Start call">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
-          </button>
-          <button class="call-ctrl-btn ctrl-end" id="btn-end" title="End call">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0119 12.55"/><path d="M5 12.55a10.94 10.94 0 015.17-2.39"/><path d="M10.71 5.05A16 16 0 0122.56 9"/><path d="M1.42 9a15.91 15.91 0 014.7-2.88"/><path d="M8.53 16.11a6 6 0 016.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
-          </button>
-          <button class="call-ctrl-btn ctrl-toggle" id="btn-mic" title="Toggle microphone">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-          </button>
-          <button class="call-ctrl-btn ctrl-toggle" id="btn-cam" title="Toggle camera">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-          </button>
         </div>
       </div>
 
@@ -102,7 +81,7 @@
           <div class="call-chat-messages" id="chat-messages">
             <div class="chat-msg msg-ai">
               <div class="msg-sender">AI Avatar</div>
-              <div class="msg-text">Hello! I'm ready to talk. Start the call or type a message.</div>
+              <div class="msg-text">Hello! I'm ready to talk. Type a message to begin.</div>
             </div>
           </div>
           <div class="call-chat-input">
@@ -140,6 +119,14 @@
     </div>
   </main>
 
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
   <script type="module" src="/js/call.js"></script>
 </body>
 </html>

@@ -5,4 +5,4 @@ python-dotenv
 opencv-python
 ultralytics
 mediapipe
-websockets
+faster-whisper

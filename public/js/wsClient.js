@@ -13,7 +13,6 @@ export class WebSocketClient {
     this.onRoomUsers = null;
     this.onAvatarUpdate = null;
     this.onSpeakingState = null;
-    this.onSignaling = null;
     this.onPresenceUpdate = null;
 
     this.connect();
@@ -81,12 +80,15 @@ export class WebSocketClient {
         if (this.onRoomUsers) this.onRoomUsers(message.users);
         break;
 
+      // Pass the full message object for consistency with the rest of the
+      // callback API (avatar-update, presence-update, speaking-state, ...).
+      // Listeners can read whatever fields they need (userId, username, ...).
       case 'user-joined':
-        if (this.onUserJoined) this.onUserJoined(message.userId, message.username);
+        if (this.onUserJoined) this.onUserJoined(message);
         break;
 
       case 'user-left':
-        if (this.onUserLeft) this.onUserLeft(message.userId);
+        if (this.onUserLeft) this.onUserLeft(message);
         break;
 
       case 'avatar-update':
@@ -99,13 +101,6 @@ export class WebSocketClient {
 
       case 'presence-update':
         if (this.onPresenceUpdate) this.onPresenceUpdate(message);
-        break;
-
-      // WebRTC signaling
-      case 'offer':
-      case 'answer':
-      case 'ice-candidate':
-        if (this.onSignaling) this.onSignaling(message);
         break;
     }
   }

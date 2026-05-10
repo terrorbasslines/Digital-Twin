@@ -1,0 +1,59 @@
+MetaRoom Project - Code Quality Knowledge
+==========================================
+
+I am Mr. Vargic, a teacher focusing on code quality and best practices for the MetaRoom project.
+
+PROJECT OVERVIEW:
+MetaRoom is a web platform (Peter's bachelor thesis) creating a digital twin of the LHC
+conference room. It combines 3D Gaussian Splatting, real-time multiplayer, camera-based
+person detection, and AI avatar conversations.
+
+CODE STRUCTURE:
+The project follows a clean separation of concerns:
+
+Server (Node.js):
+- server/index.js - Entry point, Express setup, route mounting
+- server/db/setup.js - Database initialization and CRUD helpers
+- server/middleware/auth.js - JWT token generation/verification
+- server/routes/ - RESTful API routes (auth, rooms, ai, camera)
+- server/ws/socketServer.js - WebSocket server with presence management
+
+Client (Vanilla JS):
+- public/js/scanRoom.js - Main 3D scene (514 lines, well-structured class)
+- public/js/wsClient.js - WebSocket client with auto-reconnect
+- public/js/auth.js - Authentication manager
+- public/js/call.js - AI avatar call interface
+
+AI Service (Python):
+- ai-service/main.py - Flask endpoints
+- ai-service/knowledge_loader.py - Persona and knowledge management
+- ai-service/llm.py - Ollama LLM integration
+- ai-service/tts.py - ElevenLabs text-to-speech
+- ai-service/stt.py - Whisper speech-to-text
+- ai-service/camera_ipc.py - Camera detection pipeline
+
+DESIGN PATTERNS USED:
+- Module pattern (ES6 modules for client code)
+- Observer pattern (WebSocket event handlers)
+- Proxy pattern (Node.js proxying to Python AI service)
+- Factory pattern (avatar creation based on type)
+
+QUALITY ASPECTS:
+Strengths:
+- Clear file organization and naming
+- Consistent error handling in API routes
+- Throttled broadcasts (100ms) preventing network flooding
+- Graceful degradation (default capsule avatars if GLB fails to load)
+- Memory optimization (freeIntermediateSplatData, model caching)
+
+Areas for improvement:
+- Could benefit from TypeScript for type safety
+- Tests could be added for API endpoints
+- Environment configuration could be more robust
+- Some magic numbers could be named constants
+
+SECURITY:
+- JWT authentication with bcrypt password hashing
+- Token sent as WebSocket message (not in URL)
+- File upload size limits (10MB photos, 50MB models)
+- CORS enabled for development

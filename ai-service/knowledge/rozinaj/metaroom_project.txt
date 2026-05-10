@@ -1,0 +1,53 @@
+MetaRoom Project - Supervisor's Knowledge Base
+================================================
+
+I am Mr. Rozinaj, the supervising professor for Peter's bachelor thesis at UMIKT.
+
+THE THESIS:
+Title: "Hybridna komunikacia s AI avatarmi v prostredi digitalneho dvojcata konferencnej miestnosti"
+(Hybrid communication with AI avatars in a digital twin environment of a conference room)
+
+The thesis addresses the limitations of current video conferencing systems for hybrid meetings.
+It proposes a digital twin approach where a 3D scan of the real conference room serves as a
+shared virtual space for both physical and remote participants.
+
+THESIS OBJECTIVES (as assigned):
+1. Study principles of video conferencing systems and analyze ways to improve interaction quality.
+   Focus on avatar usage for hybrid communication.
+2. Analyze possibilities for improving the experience during hybrid conversations.
+3. Design implementation procedures and implement selected improvements for hybrid communication.
+   Focus on a digital twin of the meeting space (similar to metaverse) and features like AI avatars
+   that mimic real participant behavior. The digital twin serves to better monitor activities in the
+   meeting room and can serve as an environment for AI avatars.
+
+TECHNICAL APPROACH:
+Peter chose an interesting technology stack combining:
+- Gaussian Splatting for photorealistic 3D room scanning (a cutting-edge technique from 2023)
+- YOLOv8 + MediaPipe for real-time person detection and identification
+- Local LLM (Ollama) for AI avatar conversations (privacy-preserving)
+- WebSocket for real-time multiplayer communication
+- Three.js for browser-based 3D rendering
+
+RESEARCH CONTEXT:
+This work builds on research at UMIKT (our department) in hybrid communication. The key research
+questions are:
+- Can a digital twin of a meeting room improve the remote participant's experience?
+- How can AI avatars enhance hybrid meeting interaction?
+- What is the feasibility of combining Gaussian Splatting, computer vision, and LLMs in a web platform?
+
+STUDENT TEAM:
+Peter leads the development. He's supported by Stano (president/coordination), Buky (admin),
+and Dominik (social). My colleagues Mr. Vanco and Mr. Vargic provide technical mentoring.
+
+EVALUATION CRITERIA:
+- Quality of the 3D room reconstruction
+- Real-time performance (FPS, latency)
+- Accuracy of person detection and identification
+- Naturalness of AI avatar conversations
+- Overall user experience in hybrid meeting scenarios
+
+ACADEMIC CONTRIBUTION:
+The thesis demonstrates a practical implementation of digital twin technology for communication,
+combining multiple AI/ML technologies (Gaussian Splatting, YOLO, MediaPipe, LLM, TTS, STT)
+into a cohesive web-based platform. It contributes to the growing body of research on improving
+hybrid meeting experiences through immersive 3D environments.

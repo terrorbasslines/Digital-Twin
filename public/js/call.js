@@ -1,4 +1,5 @@
 import { AuthManager } from './auth.js';
+import { AvatarHeadRenderer } from './avatarHeadRenderer.js';
 
 const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // 5 minutes
 
@@ -6,9 +7,7 @@ class CallPage {
   constructor() {
     this.auth = new AuthManager();
     this.conversationHistory = [];
-    this.stream = null;
     this.sending = false;
-    this.callActive = false;
     this.inactivityTimer = null;
     this.abortController = null;
     this.avatarName = 'AI Avatar';
@@ -31,17 +30,17 @@ class CallPage {
     // Get avatar info from URL params
     const params = new URLSearchParams(window.location.search);
     this.avatarName = params.get('name') || 'AI Avatar';
-    this.avatarId = this.avatarName.toLowerCase().replace('mr. ', '').replace('mr.', '').trim().replace(/\s+/g, '_');
-    // Handle special chars
-    if (this.avatarId === 'vančo') this.avatarId = 'vanco';
+    this.avatarId = this.avatarName
+      .toLowerCase().replace(/^mr\.?\s*/i, '').trim()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/\s+/g, '_');
 
     document.getElementById('call-avatar-name').textContent = this.avatarName;
     document.title = `MetaRoom - Call ${this.avatarName}`;
 
-    const img = params.get('img');
-    if (img) {
-      document.getElementById('avatar-face').src = img;
-    }
+    // Start 3D head renderer
+    const canvas = document.getElementById('avatar-canvas');
+    this.headRenderer = new AvatarHeadRenderer(canvas, this.avatarId);
 
     // Update initial greeting
     const firstMsg = document.querySelector('.chat-msg.msg-ai .msg-sender');
@@ -87,132 +86,20 @@ class CallPage {
       this.auth.logout();
       window.location.href = '/';
     });
-
-    document.getElementById('btn-start').addEventListener('click', async () => {
-      if (this.callActive) return;
-
-      // Check permission state before requesting
-      let camState = 'prompt';
-      let micState = 'prompt';
-      try {
-        const camPerm = await navigator.permissions.query({ name: 'camera' });
-        const micPerm = await navigator.permissions.query({ name: 'microphone' });
-        camState = camPerm.state;
-        micState = micPerm.state;
-      } catch (e) { /* permissions API not supported, proceed anyway */ }
-
-      if (camState === 'denied' || micState === 'denied') {
-        this.addMessage('System',
-          'Camera or microphone access is blocked. Click the camera/lock icon in the address bar (left of the URL), set Camera and Microphone to "Allow", then reload the page.',
-          'msg-ai');
-        return;
-      }
-
-      // Try video+audio, then audio-only, then start without devices (text-only)
-      let stream = null;
-      let mode = 'none';
-
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        mode = 'video+audio';
-      } catch (e1) {
-        if (e1.name === 'NotAllowedError') {
-          this.addMessage('System',
-            'Permission denied. Click the camera/lock icon in the address bar, set Camera and Microphone to "Allow", then reload the page.',
-            'msg-ai');
-          return;
-        }
-        // Try audio only
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          mode = 'audio';
-        } catch (e2) {
-          // No devices at all — start in text-only mode
-          mode = 'none';
-        }
-      }
-
-      if (stream) {
-        this.stream = stream;
-        document.getElementById('self-video').srcObject = stream;
-        stream.getAudioTracks().forEach(t => { t.enabled = false; });
-        stream.getVideoTracks().forEach(t => { t.enabled = false; });
-        document.getElementById('btn-mic').classList.add('off');
-        document.getElementById('btn-cam').classList.add('off');
-      }
-
-      document.getElementById('call-status-dot').classList.add('active');
-      this.callActive = true;
-
-      if (mode === 'video+audio') {
-        this.addMessage('System', 'Call started. Mic and camera are off — use the buttons to enable them.', 'msg-ai');
-      } else if (mode === 'audio') {
-        this.addMessage('System', 'Call started (no camera found). Mic is available, use the button to enable it.', 'msg-ai');
-      } else {
-        this.addMessage('System', 'Call started in text-only mode (no camera or microphone found). You can still chat with the AI.', 'msg-ai');
-      }
-    });
-
-    document.getElementById('btn-end').addEventListener('click', () => {
-      this.endCall();
-      this.addMessage('System', 'Call ended.', 'msg-ai');
-    });
-
-    document.getElementById('btn-mic').addEventListener('click', () => {
-      if (!this.stream) {
-        this.addMessage('System', 'Start the call first before toggling mic.', 'msg-ai');
-        return;
-      }
-      const btn = document.getElementById('btn-mic');
-      btn.classList.toggle('off');
-      const micOn = !btn.classList.contains('off');
-      this.stream.getAudioTracks().forEach(t => { t.enabled = micOn; });
-
-      // Start/stop speech recognition with mic toggle
-      if (micOn) {
-        this.startSpeechRecognition();
-      } else {
-        this.stopSpeechRecognition();
-      }
-    });
-
-    document.getElementById('btn-cam').addEventListener('click', () => {
-      if (!this.stream) {
-        this.addMessage('System', 'Start the call first before toggling camera.', 'msg-ai');
-        return;
-      }
-      const btn = document.getElementById('btn-cam');
-      btn.classList.toggle('off');
-      this.stream.getVideoTracks().forEach(t => { t.enabled = !btn.classList.contains('off'); });
-    });
   }
 
   endCall() {
-    // Stop speech recognition
-    this.stopSpeechRecognition();
-    // Abort any pending AI request
     if (this.abortController) {
       this.abortController.abort();
       this.abortController = null;
     }
-    // Stop any playing AI audio
     if (this.currentAudio) {
       this.currentAudio.pause();
       this.currentAudio = null;
     }
-    // Remove typing indicator if visible
+    if (this.headRenderer) this.headRenderer.isSpeaking = false;
     const typing = document.querySelector('[id^="typing-"]');
     if (typing) typing.remove();
-
-    if (this.stream) {
-      this.stream.getTracks().forEach(t => t.stop());
-      this.stream = null;
-    }
-    document.getElementById('self-video').srcObject = null;
-    document.getElementById('call-status-dot').classList.remove('active');
-    document.getElementById('btn-mic').classList.remove('off');
-    document.getElementById('btn-cam').classList.remove('off');
-    this.callActive = false;
     this.sending = false;
   }
 
@@ -232,140 +119,6 @@ class CallPage {
     sendBtn.addEventListener('click', sendMessage);
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') sendMessage();
-    });
-
-    // Speech recognition state
-    this.speechActive = false;
-    this.recognition = null;
-    this.useFallbackSTT = false;
-  }
-
-  // ═══════════ SPEECH RECOGNITION ═══════════
-  startSpeechRecognition() {
-    if (this.speechActive) return;
-
-    // If Brave/fallback needed, use server-side STT
-    if (this.useFallbackSTT) {
-      this._startFallbackSTT();
-      return;
-    }
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'sk-SK';
-      recognition.interimResults = false;
-      recognition.continuous = true;
-
-      recognition.onresult = (event) => {
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) {
-            const text = event.results[i][0].transcript.trim();
-            if (text) this.sendToAI(text);
-          }
-        }
-        this.resetInactivityTimer();
-      };
-
-      recognition.onerror = (event) => {
-        if (event.error === 'network') {
-          this.useFallbackSTT = true;
-          this.stopSpeechRecognition();
-          this._startFallbackSTT();
-        } else if (event.error === 'no-speech') {
-          // Silence — keep listening
-        } else if (event.error !== 'aborted') {
-          this.addMessage('System', `Speech error: ${event.error}`, 'msg-ai');
-        }
-      };
-
-      recognition.onend = () => {
-        if (this.speechActive && !this.useFallbackSTT) {
-          try { recognition.start(); } catch (e) { /* ignore */ }
-        }
-      };
-
-      try {
-        recognition.start();
-        this.recognition = recognition;
-        this.speechActive = true;
-      } catch (e) {
-        this._startFallbackSTT();
-      }
-    } else {
-      this._startFallbackSTT();
-    }
-  }
-
-  stopSpeechRecognition() {
-    this.speechActive = false;
-    if (this.recognition) {
-      this.recognition.abort();
-      this.recognition = null;
-    }
-    if (this._sttStream) {
-      this._sttStream.getTracks().forEach(t => t.stop());
-      this._sttStream = null;
-    }
-    if (this._recorder && this._recorder.state === 'recording') {
-      this._recorder.stop();
-    }
-    this._recorder = null;
-  }
-
-  _startFallbackSTT() {
-    // Fallback for Brave: record 5-second chunks, send to server for transcription
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(micStream => {
-      this._sttStream = micStream;
-      this.speechActive = true;
-
-      const recordAndSend = () => {
-        if (!this.speechActive) return;
-
-        const recorder = new MediaRecorder(micStream);
-        const chunks = [];
-        this._recorder = recorder;
-
-        recorder.ondataavailable = (e) => {
-          if (e.data.size > 0) chunks.push(e.data);
-        };
-
-        recorder.onstop = async () => {
-          if (chunks.length === 0) return;
-          const blob = new Blob(chunks, { type: 'audio/webm' });
-          if (blob.size < 1000) {
-            if (this.speechActive) recordAndSend();
-            return;
-          }
-
-          const reader = new FileReader();
-          reader.onloadend = async () => {
-            const base64 = reader.result.split(',')[1];
-            try {
-              const res = await fetch('/api/ai/speech-to-text', {
-                method: 'POST',
-                headers: this.auth.getAuthHeaders(),
-                body: JSON.stringify({ audio: base64 })
-              });
-              const data = await res.json();
-              if (data.text && data.text.trim()) {
-                this.sendToAI(data.text.trim());
-              }
-            } catch (e) { /* ignore */ }
-            if (this.speechActive) recordAndSend();
-          };
-          reader.readAsDataURL(blob);
-        };
-
-        recorder.start();
-        setTimeout(() => {
-          if (recorder.state === 'recording') recorder.stop();
-        }, 5000);
-      };
-
-      recordAndSend();
-    }).catch(() => {
-      this.addMessage('System', 'Could not access microphone.', 'msg-ai');
     });
   }
 
@@ -400,6 +153,7 @@ class CallPage {
 
       if (data.audioUrl) {
         this.currentAudio = new Audio(data.audioUrl);
+        if (this.headRenderer) this.headRenderer.speakAudio(this.currentAudio);
         this.currentAudio.play().catch(() => {});
       }
     } catch (e) {

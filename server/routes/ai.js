@@ -7,7 +7,9 @@ const { run, get, all } = require('../db/setup');
 const { authenticateToken } = require('../middleware/auth');
 
 // Multer config for file uploads (temp storage)
-const upload = multer({ dest: path.join(__dirname, '..', '..', 'tmp_uploads') });
+const UPLOAD_TMP = path.join(__dirname, '..', '..', 'tmp_uploads');
+if (!fs.existsSync(UPLOAD_TMP)) fs.mkdirSync(UPLOAD_TMP, { recursive: true });
+const upload = multer({ dest: UPLOAD_TMP });
 
 const router = express.Router();
 

@@ -15,18 +15,13 @@ KNOWLEDGE_DIR = Path(__file__).parent / "knowledge"
 
 
 def get_avatar_id(name):
-    """Convert display name to folder name."""
-    mapping = {
-        "peter": "peter",
-        "stano": "stano",
-        "dominik": "dominik",
-        "buky": "buky",
-        "mr. rozinaj": "rozinaj",
-        "mr. vančo": "vanco",
-        "mr. vanco": "vanco",
-        "mr. vargic": "vargic",
-    }
-    return mapping.get(name.lower().strip(), name.lower().strip().replace(" ", "_"))
+    """Convert display name to folder-safe ID (strip diacritics, Mr. prefix, spaces)."""
+    import unicodedata, re
+    clean = name.lower().strip()
+    clean = re.sub(r'^mr\.?\s*', '', clean).strip()
+    clean = unicodedata.normalize('NFD', clean)
+    clean = ''.join(c for c in clean if unicodedata.category(c) != 'Mn')
+    return clean.replace(' ', '_')
 
 
 def load_persona(avatar_name):

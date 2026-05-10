@@ -1,6 +1,5 @@
 import { AuthManager } from './auth.js';
 import { WebSocketClient } from './wsClient.js';
-import { RoomPreview } from './roomPreview.js';
 
 const API = '/api';
 
@@ -22,17 +21,8 @@ class SessionsPage {
     document.getElementById('user-display').textContent = this.auth.user.username;
 
     this.setupListeners();
-    this.initPreview();
     this.connectLiveWS();
     this.pollStatus();
-  }
-
-  // ── 3D Preview ──
-  initPreview() {
-    const canvas = document.getElementById('live-preview-canvas');
-    if (canvas) {
-      this.preview = new RoomPreview(canvas);
-    }
   }
 
   // ── Live WebSocket — watch the room in real-time ──
@@ -41,11 +31,6 @@ class SessionsPage {
 
     this.wsClient.onPresenceUpdate = (msg) => {
       const persons = msg.persons || [];
-      // Feed to preview
-      if (this.preview) {
-        this.preview.updatePresence(persons);
-      }
-      // Update person list
       this.updateRoomUsers(persons);
     };
 
@@ -57,18 +42,12 @@ class SessionsPage {
     this.wsClient.onUserLeft = () => {};
   }
 
-  // ── Poll both room users and camera status ──
+  // ── Poll camera status only (room users come from WS presence-updates) ──
   async pollStatus() {
     const update = async () => {
       try {
-        const [roomRes, camRes] = await Promise.all([
-          fetch(`${API}/live-room/users`),
-          fetch(`${API}/camera/status`)
-        ]);
-        const roomData = await roomRes.json();
+        const camRes = await fetch(`${API}/camera/status`);
         const camData = await camRes.json();
-
-        this.updateRoomUsers(roomData.users || []);
         this.updateCameraStatus(camData.connected, camData.running);
       } catch (e) { /* ignore */ }
     };
@@ -129,12 +108,7 @@ class SessionsPage {
       window.location.href = '/';
     });
 
-    // Enter room
-    document.getElementById('btn-enter-room').addEventListener('click', () => {
-      window.location.href = '/live';
-    });
-
-    // Enter 3D scan room
+    // Enter MetaRoom
     document.getElementById('btn-enter-scan').addEventListener('click', () => {
       window.location.href = '/scan';
     });

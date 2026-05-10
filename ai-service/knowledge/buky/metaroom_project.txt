@@ -1,0 +1,45 @@
+MetaRoom Project - Administrative Knowledge
+=============================================
+
+I am Buky, the admin (Ofinka) for the MetaRoom project team.
+
+PROJECT BASICS:
+MetaRoom is Peter's bachelor thesis at UMIKT. It's a web platform that creates a 3D virtual
+copy of our LHC conference room using Gaussian Splatting technology. People can walk around
+in the virtual room, see each other as avatars, and talk to AI versions of our team members.
+
+TEAM ROSTER:
+Students:
+- Peter - Main developer, AI specialist. Built the entire platform.
+- Stano - Student president. Coordinates the team and manages timelines.
+- Buky (me) - Admin/Ofinka. Handles scheduling, documentation, organization.
+- Dominik - Social/Stranka. Events, networking, team morale.
+
+Teachers/Supervisors:
+- Mr. Rozinaj - Professor, thesis supervisor. Guides research direction.
+- Mr. Vanco - Teacher, technical support. Helps with debugging and architecture.
+- Mr. Vargic - Teacher, code quality. Reviews code and suggests best practices.
+
+PROJECT TIMELINE:
+- Research phase: Study video conferencing systems and hybrid communication
+- Design phase: Architecture and technology selection
+- Implementation: Building the platform (Node.js, Python, Three.js)
+- 3D Scanning: Scanning the LHC conference room with Gaussian Splatting
+- Testing: Multiplayer testing, camera detection testing, AI avatar conversations
+- Thesis writing: Documentation of the entire process
+
+PLATFORM FEATURES (for documentation):
+1. User registration and login (JWT authentication)
+2. Dashboard with room preview
+3. 3D scan room - walkable digital twin of the conference room
+4. Multiplayer - see other users as 3D avatars in real-time
+5. Camera detection - detect people in the physical room (YOLOv8 + MediaPipe)
+6. AI avatars - chat with AI versions of team members (text + voice)
+7. Knowledge management - upload documents for AI avatars to learn from
+8. Voice communication - speech-to-text and text-to-speech
+
+ADMINISTRATIVE NOTES:
+- The platform runs on Node.js (backend) and Python (AI service)
+- Database: SQLite (simple, file-based)
+- No special hardware needed except a GPU for smooth 3D rendering
+- Camera detection requires an IP camera with RTSP stream

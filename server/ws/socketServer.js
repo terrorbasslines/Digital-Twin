@@ -82,19 +82,40 @@ function scheduleBroadcast() {
 
 // ═══════════════════════════════════════════════════════
 //  Camera child process (Python)
+//
+//  Lifecycle:
+//   - On server boot, if CAMERA_RTSP_URL is set in .env, the camera
+//     auto-starts via initAutoCamera(). Otherwise it stays stopped
+//     and can be started via WebSocket admin message.
+//   - When the Python process crashes, it is auto-restarted with
+//     exponential backoff (capped at 30s) if CAMERA_AUTO_RESTART=true.
+//   - Each presence update from the Python process is merged with
+//     browser-controlled positions and broadcast to all room clients.
 // ═══════════════════════════════════════════════════════
 let cameraProcess = null;
+let cameraRtspUrls = [];   // array of active RTSP URLs (1–3)
+let cameraRestartTimer = null;
+let cameraRestartDelayMs = 1000;
+const CAMERA_RESTART_MAX_MS = 30000;
+const CAMERA_AUTO_RESTART = (process.env.CAMERA_AUTO_RESTART || 'true').toLowerCase() === 'true';
 
-function startCamera(rtspUrl) {
+// ── Camera process ───────────────────────────────────────────────────────
+
+function startCamera(rtspUrlOrArray) {
   if (cameraProcess) {
     console.log('[Camera] Already running, stopping first...');
-    stopCamera();
+    stopCamera({ keepAutoRestart: false });
   }
+  cameraRtspUrls = Array.isArray(rtspUrlOrArray) ? rtspUrlOrArray : [rtspUrlOrArray];
 
   const scriptPath = path.join(__dirname, '..', '..', 'ai-service', 'camera_ipc.py');
-  console.log(`[Camera] Starting: python ${scriptPath}`);
+  const venvPython = path.join(__dirname, '..', '..', 'ai-service', 'venv', 'bin', 'python3');
+  const fs = require('fs');
+  const pythonCmd = fs.existsSync(venvPython) ? venvPython : (process.platform === 'win32' ? 'python' : 'python3');
+  console.log(`[Camera] Starting: ${pythonCmd} ${scriptPath}  (${cameraRtspUrls.length} camera(s))`);
+  cameraRtspUrls.forEach((u, i) => console.log(`  Camera ${i + 1}: ${u}`));
 
-  cameraProcess = spawn('python', [scriptPath, rtspUrl], {
+  cameraProcess = spawn(pythonCmd, [scriptPath, ...cameraRtspUrls], {
     stdio: ['pipe', 'pipe', 'pipe']
   });
 
@@ -107,6 +128,8 @@ function startCamera(rtspUrl) {
       try {
         const msg = JSON.parse(line);
         handleCameraMessage(msg);
+        // Reset restart backoff on successful message
+        cameraRestartDelayMs = 1000;
       } catch (e) {
         // Not JSON — log as plain text
         console.log(`[Camera] ${line}`);
@@ -125,6 +148,15 @@ function startCamera(rtspUrl) {
     cameraConnected = false;
     cameraPersons.clear();
     scheduleBroadcast();
+
+    // Auto-restart if it crashed (non-zero exit) and we still have URLs
+    if (CAMERA_AUTO_RESTART && cameraRtspUrls.length > 0 && code !== 0) {
+      const delay = cameraRestartDelayMs;
+      console.log(`[Camera] Auto-restart scheduled in ${delay}ms`);
+      const urlsToRestart = [...cameraRtspUrls];
+      cameraRestartTimer = setTimeout(() => startCamera(urlsToRestart), delay);
+      cameraRestartDelayMs = Math.min(cameraRestartDelayMs * 2, CAMERA_RESTART_MAX_MS);
+    }
   });
 
   cameraProcess.on('error', (err) => {
@@ -134,7 +166,14 @@ function startCamera(rtspUrl) {
   });
 }
 
-function stopCamera() {
+function stopCamera({ keepAutoRestart = false } = {}) {
+  if (!keepAutoRestart) {
+    cameraRtspUrls = [];
+    if (cameraRestartTimer) {
+      clearTimeout(cameraRestartTimer);
+      cameraRestartTimer = null;
+    }
+  }
   if (cameraProcess) {
     cameraProcess.kill('SIGTERM');
     cameraProcess = null;
@@ -142,6 +181,21 @@ function stopCamera() {
     cameraPersons.clear();
     scheduleBroadcast();
     console.log('[Camera] Stopped');
+  }
+}
+
+function initAutoCamera() {
+  const urls = [
+    process.env.CAMERA_RTSP_URL,
+    process.env.CAMERA_RTSP_URL_2,
+    process.env.CAMERA_RTSP_URL_3,
+  ].map(u => u && u.trim()).filter(Boolean);
+
+  if (urls.length > 0) {
+    console.log(`[Camera] ${urls.length} RTSP URL(s) set, auto-starting...`);
+    startCamera(urls);
+  } else {
+    console.log('[Camera] No CAMERA_RTSP_URL set — camera will not auto-start');
   }
 }
 
@@ -466,5 +520,6 @@ module.exports = {
   getCameraStatus,
   startCamera,
   stopCamera,
+  initAutoCamera,
   LIVE_ROOM_ID
 };

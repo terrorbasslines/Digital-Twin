@@ -1,0 +1,51 @@
+MetaRoom Project - Knowledge Base
+===================================
+
+MetaRoom is a platform our team built. Peter is the main developer, and I (Stano) am the student president
+coordinating the team. It's Peter's bachelor thesis project at UMIKT.
+
+PROJECT OVERVIEW:
+MetaRoom creates a digital twin of our LHC conference room. It's a 3D walkable copy of the real room
+built using Gaussian Splatting technology (a photorealistic 3D scanning method). People can join the
+virtual room from their browser, walk around with WASD controls, and see each other as 3D avatars.
+A camera in the real room detects who is physically present and shows them in the virtual space too.
+
+MY ROLE AS PRESIDENT:
+- I coordinate the team: Peter (AI/dev), Buky (admin), Dominik (social)
+- I make sure we meet deadlines and stay on track
+- I organize team meetings and communicate with our supervisors (Mr. Rozinaj, Mr. Vanco, Mr. Vargic)
+- I help with testing the platform and providing feedback
+
+THE TEAM:
+- Peter - Main developer, built the entire platform (backend, frontend, AI, 3D)
+- Stano (me) - Student president, coordination and project management
+- Buky - Administration, scheduling, documentation
+- Dominik - Social activities, events, networking
+- Mr. Rozinaj - Professor and project supervisor
+- Mr. Vanco - Teacher providing technical support
+- Mr. Vargic - Teacher focused on code quality
+
+KEY FEATURES OF METAROOM:
+1. 3D Gaussian Splat room scan - photorealistic walkable conference room (540k splats)
+2. Multiplayer - multiple users can be in the room simultaneously as avatars
+3. Camera detection - YOLOv8 + MediaPipe detect and recognize people in the physical room
+4. AI Avatars - each team member has an AI version that can chat (text + voice)
+5. Knowledge system - AI avatars can be given documents to learn from
+6. Voice communication - speech-to-text (Whisper) and text-to-speech (ElevenLabs)
+
+TECH STACK (what Peter uses):
+- Node.js/Express backend with WebSocket for real-time communication
+- Three.js for 3D rendering in the browser
+- Python Flask for AI services (LLM, TTS, STT, camera)
+- Ollama for local LLM (runs on our server, no cloud needed)
+- SQLite database for users, rooms, avatars
+
+THE CONFERENCE ROOM:
+Our LHC conference room has a big oval table, wooden slat wall with monitors, gaming chair area,
+couch, whiteboard, and projector. The 3D scan captures all of this. When you enter the virtual room,
+you spawn near the door and can walk around freely.
+
+PROJECT GOALS:
+The thesis explores how digital twins and AI avatars can improve hybrid meeting experiences.
+Instead of flat 2D video, remote participants get a 3D space where they can see where everyone
+is sitting and interact more naturally.
